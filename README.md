@@ -1,4 +1,4 @@
-# Agent Payment Guardrail
+# Agent Guardrail
 
 A Soroban treasury that lets an AI agent spend inside owner-set limits on
 Stellar: a **daily cap**, a **per-provider daily cap**, and a **provider
@@ -7,6 +7,21 @@ emit a verifiable `blocked` event with the reason, and return `false`.
 
 Built for **Stellar Hacks: Full Orbit** (agent payments: x402 / MPP memo
 tagging supported via the `memo` argument).
+
+- **Live demo:** https://vunguyet.github.io/agent-guardrail/
+- **Contract (testnet):** [`CAPNT7V4T24DYHVXPKNFDMVD7AGGDVAHJNXCMGCF3CO55NMHMMKK7L2F`](https://stellar.expert/explorer/testnet/contract/CAPNT7V4T24DYHVXPKNFDMVD7AGGDVAHJNXCMGCF3CO55NMHMMKK7L2F)
+
+## Problem
+
+Companies are giving AI agents real budgets — data, API credits, compute.
+Hand the agent a funded wallet and a prompt-injected or buggy agent can
+drain it in one transaction. Gate payments in a backend and the cap is one
+server's promise: providers and auditors cannot verify it, and blocked
+attempts vanish into private logs. Classic Stellar multisig/thresholds
+cannot express daily or per-provider caps, and owner co-signing every
+payment defeats autonomy.
+
+## Solution
 
 ## How it works
 
@@ -46,12 +61,36 @@ stellar keys generate guard-owner --network testnet --fund
 stellar keys generate guard-agent --network testnet --fund
 stellar keys generate guard-provider --network testnet --fund
 cd scripts && npm install && node deploy.mjs   # deploy + demo loop
+node demo-agent.mjs            # autonomous agent: pay in-policy, overspend blocked
+cd ../frontend && npm install && npm run dev   # dashboard (demo mode, no wallet)
+npm run build                  # static build, GitHub Pages ready
 ```
 
 Note: in this environment the Stellar CLI could not reach the testnet RPC
 through the egress proxy, so `scripts/deploy.mjs` deploys/invokes via
 `@stellar/stellar-sdk` against `https://soroban-testnet.stellar.org:443`.
 On a normal network, `stellar contract deploy --network testnet` also works.
+
+## Architecture
+
+- `contracts/guardrail/` — Soroban contract (Rust, soroban-sdk 30), 8 tests.
+- `frontend/` — React + Vite dashboard: owner/agent/provider views,
+  spent-vs-cap gauges read live via Soroban RPC simulations, activity feed
+  anchored on verified tx hashes, demo mode, optional Freighter connect.
+- `scripts/deploy.mjs` — deploy + init + fund + demo loop.
+- `scripts/demo-agent.mjs` — autonomous agent pay + overspend attempt.
+
+Smart-account delegation (`__check_auth` guardrails) and off-chain policy
+files are complementary; this is a standalone treasury primitive any agent
+framework can call, with the blocked-attempt audit log first-class.
+
+## Judging mapping
+
+- **Working product (30):** live testnet contract, real paid/blocked txs,
+  live dashboard, demo agent, demo mode.
+- **Innovation (25):** blocked attempts as verifiable on-chain audit log.
+- **Market fit (25):** agent payments (x402/MPP) need caps + audit.
+- **Code quality (20):** small contract, 8 tests, typed frontend, scripts.
 
 ## Honest limitations
 
@@ -60,4 +99,12 @@ On a normal network, `stellar contract deploy --network testnet` also works.
   audit log is on-chain).
 - No x402 facilitator integration yet — memo tagging only; MPP/x402 server
   demo is the next step.
+- Frontend pay flow is a policy check mirroring the contract; Freighter
+  connect is wired, browser signing is next.
+- Soroban RPC event retention is short; activity feed anchors on verified
+  tx hashes while counts/gauges are read live.
 - Testnet only, mock value, unaudited.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

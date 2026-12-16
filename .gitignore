@@ -6,3 +6,8 @@ target
 .stellar
 
 node_modules/
+
+frontend/dist/
+dist/
+.env*
+*.key
