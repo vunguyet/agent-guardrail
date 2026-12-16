@@ -1,0 +1,13 @@
+# Rust's output directory
+target
+
+# Local settings
+.soroban
+.stellar
+
+node_modules/
+
+frontend/dist/
+dist/
+.env*
+*.key
